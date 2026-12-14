@@ -2,3 +2,8 @@
 local-spotify.js
 
 room-data/
+
+/netlify-site/
+node_modules/
+.netlify/
+/public/Christmas-Room.html
