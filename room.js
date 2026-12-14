@@ -140,12 +140,12 @@ const winterVideo=document.createElement('video');winterVideo.muted=true;winterV
 skyMat.map=winterMap;skyMat.needsUpdate=true;winterVideo.play().catch(()=>{skyMat.map=paintedSky;skyMat.needsUpdate=true});
 function applyPreferences(config){
  roomSettings={...defaults,...config};companions(roomSettings);
- const n=$('wallNote');n.textContent=roomSettings.message||'Add a note';n.hidden=!roomSettings.message&&(location.search.includes('room=')||!!$('giftData'));n.setAttribute('aria-label',roomSettings.message?'Open wall note':'Add a wall note');
+ const n=$('wallNote');const preview=document.createElement('span');preview.textContent=roomSettings.message||'Add a note';n.replaceChildren(preview);n.hidden=!roomSettings.message&&(location.search.includes('room=')||!!$('giftData'));n.setAttribute('aria-label',roomSettings.message?'Open wall note':'Add a wall note');
 
 }
 addEventListener('room-options',e=>applyPreferences(e.detail));
 function locateDecor(w,h,portrait){
- const note=$('wallNote');if(!note.hidden){const p=project(portrait?2.24:3.14,portrait?4.36:3.86,-3.36,w,h);note.style.left=p[0]+'px';note.style.top=p[1]+'px'}
+ const note=$('wallNote');if(!note.hidden){const p=project(portrait?2.24:3.14,portrait?4.36:3.86,-3.36,w,h);const margin=8,halfW=note.offsetWidth/2+margin,halfH=note.offsetHeight/2+margin;note.style.left=Math.max(halfW,Math.min(w-halfW,p[0]))+'px';note.style.top=Math.max(halfH,Math.min(h-halfH,p[1]))+'px'}
 
 }
 

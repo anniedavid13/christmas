@@ -130,6 +130,23 @@ async function setup(slots,T,zoom){
  const lights=$('lights');if(lights){$('sceneActions').append(lights);lights.hidden=false}
  const credit=document.createElement('button');credit.textContent='Credits';credit.onclick=()=>open('<h2>Room credits</h2><p>Vinyl player by Herramen05, adapted under CC BY 4.0.</p><a href="https://sketchfab.com/3d-models/vinyl-player-3f758bc6889845f7b0654a4b53c443f9" target="_blank" rel="noopener">View the original model</a>');$('sceneActions').append(credit)
  }
+
+ $('guide').onclick=()=>{
+   const steps=shared?[
+     ['Explore the room','Tap a framed photo to see it up close. Pinch to zoom, then drag to look around.'],
+     ['Read the note','Tap the paper note on the wall to read the full message.'],
+     ['Listen to the vinyl','Open View vinyl for the dedication and songs. Tap a song to play it.']
+   ]:[
+     ['Make yourself at home','Tap either sofa to choose who sits there. Tap the rug to pick a pet.'],
+     ['Add photos and a note','Tap a frame to add a photo. Tap the paper note on the wall to write your message.'],
+     ['Make a vinyl','Choose View vinyl, add a title and dedication, then search for songs and arrange them.'],
+     ['Give someone the room','Choose Share room to publish a link. Select the gallery option if you want others to find it in Explore rooms.']
+   ];
+   let i=0;
+   open('<div class="tour"><small id="tourStep"></small><h2 id="tourTitle"></h2><p id="tourText"></p><div><button id="tourPrev">Back</button><button id="tourNext"></button></div></div>');
+   const draw=()=>{$('tourStep').textContent='Room guide · '+(i+1)+' of '+steps.length;$('tourTitle').textContent=steps[i][0];$('tourText').textContent=steps[i][1];$('tourPrev').disabled=i===0;$('tourNext').textContent=i===steps.length-1?'Done':'Next'};
+   $('tourPrev').onclick=()=>{if(i){i--;draw()}};$('tourNext').onclick=()=>{if(i===steps.length-1){panel.close();return}i++;draw()};draw()
+ };
  $('roomOptions').onclick=menu;
  $('explore').onclick=async()=>{open('<h2>Explore rooms</h2><p role="status" id="galleryStatus">Opening rooms…</p><div id="galleryRooms"></div>');const status=$('galleryStatus'),list=$('galleryRooms');try{if(location.protocol==='file:')throw Error('Open the hosted room to explore published rooms.');const res=await fetch('/api/gallery');if(!res.ok)throw Error('Rooms could not load. Try again.');const {rooms}=await res.json();status.textContent=rooms.length?'':'No rooms have been listed yet.';for(const room of rooms){const a=document.createElement('a');a.href='?room='+room.id;a.textContent=room.title||'Christmas room';list.append(a)}}catch(e){status.textContent=e.message}};
  async function snapshot(){return {giftId:crypto.randomUUID(),options:{...options},photos:await Promise.all(slots.map((s,i)=>get('photo'+i))),mixes:collection.map(m=>({...m,tracks:m.tracks.map(t=>({title:t.title,provider:t.provider||null,art:t.art||null}))}))}}
@@ -161,7 +178,7 @@ async function setup(slots,T,zoom){
  function loadSpotify(){if(!apiLoad){apiLoad=new Promise(resolve=>{window.onSpotifyIframeApiReady=api=>{spotifyApi=api;resolve(api)};const script=document.createElement('script');script.src='https://open.spotify.com/embed/iframe-api/v1';script.async=true;script.onerror=()=>{apiLoad=null;resolve(null)};document.head.append(script)})}return spotifyApi?Promise.resolve(spotifyApi):apiLoad}
  function deckDisplay(){const t=mix.tracks[idx];$('miniTitle').textContent=mix.title||'Untitled mixtape';$('miniTrack').textContent=t?.title||'';const art=mix.label||mix.cover;$('miniLabel').style.backgroundImage=art?'url("'+art+'")':'';$('miniPrev').disabled=idx<=0;$('miniNext').disabled=idx+1>=mix.tracks.length;$('miniPlay').hidden=!!t?.provider&&!controller;$('miniPlay').textContent=(t?.provider?!providerActive:audio.paused)?'Play':'Pause';$('nowPlaying').classList.toggle('turning',!!t&&(t.provider?providerActive:!audio.paused))}
  $('miniPrev').onclick=()=>play(idx-1);$('miniNext').onclick=()=>play(idx+1);$('miniPlay').onclick=()=>controller?(providerActive?controller.pause():controller.play()):audio.paused?play(Math.max(idx,0)):audio.pause();
- function embed(t){audio.pause();let p=provider(t.provider);if(!p)return;let host=$('external');if(!host)return;$('nowPlaying').hidden=false;audio.hidden=true;host.replaceChildren();let frame=document.createElement('iframe');frame.src=p.embed+(p.embed.includes('?')?'&':'?')+'autoplay=1';frame.title=t.title;frame.allow='autoplay; encrypted-media; fullscreen';frame.style='width:100%;height:'+(p.url.includes('spotify.com')?'80':'200')+'px;border:0';let a=document.createElement('a');a.href=p.url;a.target='_blank';a.rel='noopener';a.textContent='Open in '+p.title.split(' ')[0];host.append(frame,a);const version=playVersion;if(p.url.includes('open.spotify.com/track/'))loadSpotify().then(api=>{if(!api||version!==playVersion||!frame.isConnected)return;const mount=document.createElement('div');frame.replaceWith(mount);try{api.createController(mount,{uri:'spotify:track:'+p.url.split('/').pop(),width:'100%',height:80},c=>{if(version!==playVersion){c.destroy();return}controller=c;c.addListener('playback_update',e=>{if(version!==playVersion)return;providerActive=!e.data.isPaused&&!e.data.isBuffering;deckDisplay()});c.addListener('ready',()=>{if(version===playVersion)c.play()});deckDisplay()})}catch{mount.replaceWith(frame)}})}
+ function embed(t){audio.pause();let p=provider(t.provider);if(!p)return;let host=$('external');if(!host)return;$('providerDetails').open=!matchMedia('(max-width:700px)').matches;$('nowPlaying').hidden=false;audio.hidden=true;host.replaceChildren();let frame=document.createElement('iframe');frame.src=p.embed+(p.embed.includes('?')?'&':'?')+'autoplay=1';frame.title=t.title;frame.allow='autoplay; encrypted-media; fullscreen';frame.style='width:100%;height:'+(p.url.includes('spotify.com')?'80':'200')+'px;border:0';let a=document.createElement('a');a.href=p.url;a.target='_blank';a.rel='noopener';a.textContent='Open in '+p.title.split(' ')[0];host.append(frame,a);const version=playVersion;if(p.url.includes('open.spotify.com/track/'))loadSpotify().then(api=>{if(!api||version!==playVersion||!frame.isConnected)return;const mount=document.createElement('div');frame.replaceWith(mount);try{api.createController(mount,{uri:'spotify:track:'+p.url.split('/').pop(),width:'100%',height:80},c=>{if(version!==playVersion){c.destroy();return}controller=c;c.addListener('playback_update',e=>{if(version!==playVersion)return;providerActive=!e.data.isPaused&&!e.data.isBuffering;deckDisplay()});c.addListener('ready',()=>{if(version===playVersion)c.play()});deckDisplay()})}catch{mount.replaceWith(frame)}})}
  
  async function play(i){if(!mix.tracks[i])return;releaseProvider();if(mix.tracks[i].provider){idx=i;embed(mix.tracks[i]);labels();return}if(shared){alert('This track is available on the creator’s device.');return}if($('external'))$('external').replaceChildren();$('nowPlaying').hidden=false;audio.hidden=false;if(i!==idx||!url){let blob=await get(mix.tracks[i].id);if(!blob){alert('Audio unavailable on this device.');return}audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);audio.src=url;idx=i}try{await audio.play()}catch{alert('This audio file could not be played.')}labels()}
  $('hideMusic').onclick=()=>{releaseProvider();audio.pause();$('external').replaceChildren();$('nowPlaying').hidden=true};
@@ -352,12 +369,12 @@ const winterVideo=document.createElement('video');winterVideo.muted=true;winterV
 skyMat.map=winterMap;skyMat.needsUpdate=true;winterVideo.play().catch(()=>{skyMat.map=paintedSky;skyMat.needsUpdate=true});
 function applyPreferences(config){
  roomSettings={...defaults,...config};companions(roomSettings);
- const n=$('wallNote');n.textContent=roomSettings.message||'Add a note';n.hidden=!roomSettings.message&&(location.search.includes('room=')||!!$('giftData'));n.setAttribute('aria-label',roomSettings.message?'Open wall note':'Add a wall note');
+ const n=$('wallNote');const preview=document.createElement('span');preview.textContent=roomSettings.message||'Add a note';n.replaceChildren(preview);n.hidden=!roomSettings.message&&(location.search.includes('room=')||!!$('giftData'));n.setAttribute('aria-label',roomSettings.message?'Open wall note':'Add a wall note');
 
 }
 addEventListener('room-options',e=>applyPreferences(e.detail));
 function locateDecor(w,h,portrait){
- const note=$('wallNote');if(!note.hidden){const p=project(portrait?2.24:3.14,portrait?4.36:3.86,-3.36,w,h);note.style.left=p[0]+'px';note.style.top=p[1]+'px'}
+ const note=$('wallNote');if(!note.hidden){const p=project(portrait?2.24:3.14,portrait?4.36:3.86,-3.36,w,h);const margin=8,halfW=note.offsetWidth/2+margin,halfH=note.offsetHeight/2+margin;note.style.left=Math.max(halfW,Math.min(w-halfW,p[0]))+'px';note.style.top=Math.max(halfH,Math.min(h-halfH,p[1]))+'px'}
 
 }
 
