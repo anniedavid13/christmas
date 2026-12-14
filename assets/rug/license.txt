@@ -1,0 +1,11 @@
+Model Information:
+* title:	Fancy Persian Carpet
+* source:	https://sketchfab.com/3d-models/fancy-persian-carpet-6ef5b9ed72b445e0b6bcbabef2a6e43a
+* author:	zhya (https://sketchfab.com/zzzhya)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Fancy Persian Carpet" (https://sketchfab.com/3d-models/fancy-persian-carpet-6ef5b9ed72b445e0b6bcbabef2a6e43a) by zhya (https://sketchfab.com/zzzhya) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

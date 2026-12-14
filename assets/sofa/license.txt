@@ -1,0 +1,11 @@
+Model Information:
+* title:	Red Aristocrat Mini Sofa
+* source:	https://sketchfab.com/3d-models/red-aristocrat-mini-sofa-7e884b22c9f64d90827fde72a4a9a418
+* author:	suddel (https://sketchfab.com/suddel13)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Red Aristocrat Mini Sofa" (https://sketchfab.com/3d-models/red-aristocrat-mini-sofa-7e884b22c9f64d90827fde72a4a9a418) by suddel (https://sketchfab.com/suddel13) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
