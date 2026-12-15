@@ -146,7 +146,7 @@ function applyPreferences(config){
 }
 addEventListener('room-options',e=>applyPreferences(e.detail));
 function locateDecor(w,h,portrait){
- const note=$('wallNote');if(!note.hidden){const p=project(portrait?2.24:3.14,portrait?4.36:3.86,-3.36,w,h);const margin=8,halfW=note.offsetWidth/2+margin,halfH=note.offsetHeight/2+margin;note.style.left=Math.max(halfW,Math.min(w-halfW,p[0]))+'px';note.style.top=Math.max(halfH,Math.min(h-halfH,p[1]))+'px'}
+ const note=$('wallNote');if(!note.hidden){const p=project(portrait?2.24:3.14,portrait?4.36:3.86,-3.36,w,h);const margin=8,halfW=note.offsetWidth/2+margin,halfH=note.offsetHeight/2+margin;note.style.left='clamp('+halfW+'px,'+p[0]+'px,calc(100% - '+halfW+'px))';note.style.top='clamp('+halfH+'px,'+p[1]+'px,calc(100% - '+halfH+'px))'}
 
 }
 
