@@ -46,3 +46,4 @@ html body,body *,body *::placeholder{font-family:Poppins,Arial,sans-serif!import
  #guide,#explore{padding:4px 8px;font-size:11px;min-width:0}#explore,body:has(#nowPlaying:not([hidden])) #explore{left:8px}#guide{left:100px}#zoomBar{right:8px;gap:0}#zoomBar button{padding:3px 6px}
  #nowPlaying{width:min(270px,calc(100vw - 20px));max-height:45dvh;overflow-y:auto}#wallNote{width:64px;height:49px;padding:5px}
 }
+.roomVisibility{margin:1rem 0;padding:0;border:0}.roomVisibility legend{margin-bottom:.5rem;font-weight:600}.roomVisibility label{display:flex!important;align-items:center;gap:12px;border:1px solid #ad9786;border-radius:12px;padding:12px;margin:6px 0;cursor:pointer}.roomVisibility label:has(input:checked){background:#fff3d9;border-color:#805041;color:#402c22}.roomVisibility input[type=radio]{width:18px;height:18px;flex:none;margin:0;accent-color:#814239}.roomVisibility small{display:block;line-height:1.45;margin-top:2px}
