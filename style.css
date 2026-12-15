@@ -47,3 +47,8 @@ html body,body *,body *::placeholder{font-family:Poppins,Arial,sans-serif!import
  #nowPlaying{width:min(270px,calc(100vw - 20px));max-height:45dvh;overflow-y:auto}#wallNote{width:64px;height:49px;padding:5px}
 }
 .roomVisibility{margin:1rem 0;padding:0;border:0}.roomVisibility legend{margin-bottom:.5rem;font-weight:600}.roomVisibility label{display:flex!important;align-items:center;gap:12px;border:1px solid #ad9786;border-radius:12px;padding:12px;margin:6px 0;cursor:pointer}.roomVisibility label:has(input:checked){background:#fff3d9;border-color:#805041;color:#402c22}.roomVisibility input[type=radio]{width:18px;height:18px;flex:none;margin:0;accent-color:#814239}.roomVisibility small{display:block;line-height:1.45;margin-top:2px}
+#vinylSongs{grid-template-columns:minmax(0,1fr);margin:14px 0;padding:0}
+#vinylSongs li{min-width:0}
+#panel .songCard{box-sizing:border-box;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;justify-content:stretch;gap:12px;width:100%;min-width:0;height:auto;max-height:none;margin:0;padding:8px 10px;text-align:left;white-space:normal}
+#panel .songTitle,#vinylTitle,#vinylNote{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#panel:has(#vinylSongs) #body{min-width:0;max-width:100%}
