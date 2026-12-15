@@ -3,8 +3,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { spotifySearch } from '../../lib/spotify.mjs';
 import { validRoom } from '../../lib/room.mjs';
 
-export const config = { path: '/api/*' };
-const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+export const config = { path: '/api/*', rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ['ip', 'domain'] } };
+const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } });
 const digest = value => createHash('sha256').update(value).digest();
 export async function handle(req, storeFactory = () => getStore({ name: 'christmas-rooms', consistency: 'strong' })) {
   const url = new URL(req.url);
@@ -51,6 +51,8 @@ export async function handle(req, storeFactory = () => getStore({ name: 'christm
     secret = randomBytes(32).toString('hex');
     owner = digest(secret).toString('hex');
   }
+  if (!req.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return json({ error: 'Expected JSON' }, 415);
+  if (Number(req.headers.get('content-length')) > 12000000) return json({ error: 'Room too large' }, 413);
   let room;
   try { room = await req.json(); } catch { return json({}, 400); }
   if (!validRoom(room)) return json({ error: 'Invalid room' }, 400);

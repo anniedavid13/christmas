@@ -1,6 +1,7 @@
 import {T,model} from './engine.js';
 import {setup} from './studio.js';
 const $=id=>document.getElementById(id), scene=new T.Scene(), cam=new T.PerspectiveCamera(38,1,.1,85);
+document.getElementById('componentStyles').media='all';
 const renderer=new T.WebGLRenderer({canvas:$('room'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;scene.background=new T.Color(0x522b24);
 const G=new T.BoxGeometry(),ball=new T.SphereGeometry(1,14,10), mats=new Map();
 function mat(color){if(typeof color==='object')return color;if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.78}));return mats.get(color)}

@@ -7,7 +7,7 @@ import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 const root=path.dirname(fileURLToPath(import.meta.url)),store=process.env.ROOM_DATA_DIR||path.join(os.homedir(),'ChristmasMixtapeData');
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.txt':'text/plain','.ttf':'font/ttf','.png':'image/png','.jpg':'image/jpeg'};
+const types={'.svg':'image/svg+xml','.html':'text/html','.js':'text/javascript','.css':'text/css','.txt':'text/plain','.ttf':'font/ttf','.png':'image/png','.jpg':'image/jpeg'};
 const send=(res,status,obj)=>res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(obj));
 const hash=t=>createHash('sha256').update(t).digest();
 function validRoom(d){
@@ -20,6 +20,7 @@ function validRoom(d){
 }
 const bridgeKey=randomBytes(32).toString('hex');
 async function handle(req,res){
+ res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('X-Content-Type-Options','nosniff');
  const u=new URL(req.url,'http://localhost'),route=/^\/api\/rooms(?:\/([a-f0-9]{32}))?$/.exec(u.pathname);
  if(req.method==='GET'&&u.pathname==='/api/gallery'){
  let files;try{files=await fs.readdir(store)}catch(e){if(e.code!=='ENOENT')throw e;files=[]}
@@ -47,7 +48,7 @@ async function handle(req,res){
  const secret=randomBytes(32).toString('hex');await fs.mkdir(store,{recursive:true});let tmp=file+'.'+randomBytes(8).toString('hex');await fs.writeFile(tmp,JSON.stringify({owner:record?.owner||hash(secret).toString('hex'),room}),{mode:0o600});await fs.rename(tmp,file);return send(res,record?200:201,record?{id}:{id,secret})
  }
  const name=decodeURIComponent(u.pathname.slice(1))||'index.html';
- if(!['Christmas-Room.html','index.html','style.css','models.js','three.js','app.js','three-license.txt','assets/fonts/Poppins-Regular.ttf','assets/fonts/Poppins-SemiBold.ttf','assets/fonts/OFL.txt','assets/rug/license.txt','assets/deck/license.txt','assets/sofa/license.txt'].includes(name))return send(res,404,{});
+ if(!['favicon.svg','noel-preview.png','Christmas-Room.html','index.html','style.css','models.js','three.js','app.js','three-license.txt','assets/fonts/Poppins-Regular.ttf','assets/fonts/Poppins-SemiBold.ttf','assets/fonts/OFL.txt','assets/rug/license.txt','assets/deck/license.txt','assets/sofa/license.txt'].includes(name))return send(res,404,{});
  const bytes=await fs.readFile(path.join(root,name));res.writeHead(200,{'Content-Type':types[path.extname(name)],'X-Content-Type-Options':'nosniff'}).end(bytes)
 }
 http.createServer((req,res)=>{handle(req,res).catch(()=>{if(!res.headersSent)send(res,500,{error:'Request failed'});else res.end()})}).listen(Number(process.env.PORT)||4173,process.env.HOST||'127.0.0.1',async function(){const url='http://127.0.0.1:'+this.address().port+'/';await fs.writeFile(path.join(root,'local-spotify.js'),'window.localSpotify='+JSON.stringify({url:url+'api/spotify/search',key:bridgeKey})+';');console.log('Room ready at '+url);if(process.argv.includes('--open'))spawn('explorer.exe',[url],{detached:true,stdio:'ignore'}).unref()});
