@@ -61,7 +61,17 @@ function provider(raw){
  if(host==='open.spotify.com'&&path[1]==='track'&&/^[a-zA-Z0-9]{22}$/.test(path[2]))return {url:'https://open.spotify.com/track/'+path[2],embed:'https://open.spotify.com/embed/track/'+path[2],title:'Spotify track'};
  }catch{}return null
 }
-async function smallArtwork(f){if(!f||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>30e6)throw Error('Choose a JPEG, PNG or WebP under 30 MB.');const img=await createImageBitmap(f),cv=document.createElement('canvas');cv.width=cv.height=512;let edge=Math.min(img.width,img.height);cv.getContext('2d').drawImage(img,(img.width-edge)/2,(img.height-edge)/2,edge,edge,0,0,512,512);img.close();return cv.toDataURL('image/jpeg',.88)}
+async function readRoomPhoto(file){
+ if(!file||file.size>30e6)throw Error('Choose a photo under 30 MB.');
+ const heic=/^image\/hei[cf](?:-sequence)?$/i.test(file.type)||/\.hei[cf]$/i.test(file.name);
+ if(!heic&&!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Choose a JPEG, PNG, WebP, HEIC or HEIF photo.');
+ try{return await createImageBitmap(file)}catch(error){if(!heic)throw Error('This photo could not be opened.')}
+ const embedded=document.getElementById('heicDecoder');
+ const moduleURL=embedded?'data:text/javascript;base64,'+embedded.textContent:'./assets/heic/dist/csp/heic-to.js';
+ try{const {heicTo}=await import(moduleURL);return await heicTo({blob:file,type:'bitmap'})}
+ catch{throw Error('This HEIC photo could not be decoded. Try exporting it as JPEG.')}
+}
+async function smallArtwork(f){const img=await readRoomPhoto(f),cv=document.createElement('canvas');cv.width=cv.height=512;let edge=Math.min(img.width,img.height);cv.getContext('2d').drawImage(img,(img.width-edge)/2,(img.height-edge)/2,edge,edge,0,0,512,512);img.close();return cv.toDataURL('image/jpeg',.88)}
 function trackImage(track){
  const tile=document.createElement('span');tile.className='albumTile';tile.textContent='♫';tile.setAttribute('aria-hidden','true');
  const id=provider(track.provider)?.url.split('/').pop();
@@ -163,10 +173,10 @@ async function setup(slots,T,zoom){
 
  function setPhoto(s,data){if(s.m.map!==s.original)s.m.map.dispose();s.m.map=data?new T.TextureLoader().load(data):s.original;s.m.map.colorSpace=T.SRGBColorSpace;s.m.needsUpdate=true;s.hasPhoto=!!data}
  await Promise.all(slots.map(async(s,i)=>{let data=shared?shared.photos[i]:await get('photo'+i);if(data)setPhoto(s,data)}));
- async function photo(i){let s=slots[i];if(shared){open('<h2>Photo memory</h2><img id="memory" style="width:100%" alt="Framed memory">');$('memory').src=shared.photos[i]||s.original.image.toDataURL();return}open('<h2>Photo frame</h2><label>Choose a photo <input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><canvas id="crop" style="position:static;width:100%;height:auto" hidden></canvas><div id="adjust" hidden><label>Horizontal position <input id="px" type="range" value="50"></label><label>Vertical position <input id="py" type="range" value="50"></label><button id="use">Save photo</button></div>');
+ async function photo(i){let s=slots[i];if(shared){open('<h2>Photo memory</h2><img id="memory" style="width:100%" alt="Framed memory">');$('memory').src=shared.photos[i]||s.original.image.toDataURL();return}open('<h2>Photo frame</h2><label>Choose a photo <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif"></label><canvas id="crop" style="position:static;width:100%;height:auto" hidden></canvas><div id="adjust" hidden><label>Horizontal position <input id="px" type="range" value="50"></label><label>Vertical position <input id="py" type="range" value="50"></label><button id="use">Save photo</button></div>');
  let canvas=$('crop'),img;canvas.width=720;canvas.height=Math.round(720*s.h/s.w);
  function draw(){let scale=Math.max(canvas.width/img.width,canvas.height/img.height);canvas.getContext('2d').drawImage(img,(canvas.width-img.width*scale)*$('px').value/100,(canvas.height-img.height*scale)*$('py').value/100,img.width*scale,img.height*scale)}
- $('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;if(f.size>30e6||!['image/jpeg','image/png','image/webp'].includes(f.type)){alert('Choose a JPEG, PNG or WebP under 30 MB.');return}try{img=await createImageBitmap(f);canvas.hidden=$('adjust').hidden=false;draw()}catch{alert('This photo could not be opened.')}};$('px').oninput=$('py').oninput=draw;
+ $('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{img=await readRoomPhoto(f);canvas.hidden=$('adjust').hidden=false;draw()}catch(err){alert(err.message)}};$('px').oninput=$('py').oninput=draw;
  $('use').onclick=async()=>{let data=canvas.toDataURL('image/jpeg',.88);await save('photo'+i,data);setPhoto(s,data);panel.close()}}
  let collection=shared?.mixes||await get('mixes')||[await get('mix')||{title:'',tracks:[],note:''}],mix=collection[0],idx=-1,url='';
  for(const record of collection)record.tracks=record.tracks.filter(track=>!track.provider||provider(track.provider));
@@ -213,13 +223,13 @@ async function setup(slots,T,zoom){
  <div id="edit"><nav class="steps" aria-label="Mixtape steps"><button id="designTab">1 · Design vinyl</button><button id="songsTab">2 · Add songs</button></nav>
  <section id="designStep"><div class="recordStage"><div class="floatingDisc"><span id="discArt"></span></div></div><h3 id="discTitle"></h3>
  <label>Mixtape title<input id="title" type="text" maxlength="500" placeholder="Name your mix"></label><label>Dedication<input id="note" type="text" maxlength="3000" placeholder="Who is this record for?"></label>
- <label>Record photo<input id="cover" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="continue">Next · Add songs</button></section>
+ <label>Record photo<input id="cover" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif"></label><button id="continue">Next · Add songs</button></section>
  <section id="songStep"><form id="spotifyForm"><label>Search Spotify<input id="spotifyQuery" type="search" maxlength="160" placeholder="Type a song or artist" autocomplete="off"></label><p id="spotifyStatus" role="status"></p><div id="spotifyResults"></div></form>
  <details><summary>Upload audio or paste a link</summary><input aria-label="Upload audio" id="songs" type="file" multiple accept="audio/*"><label>Spotify track link<input type="url" id="provider"></label><button id="addlink">Add track link</button></details></section></div>
- <section id="listen"><h3>Tracklist</h3><ol class="tracks" id="tracks"></ol><p id="current"></p><button id="back" aria-label="Previous song">‹</button><button id="toggle"></button><button id="next" aria-label="Next song">›</button><button id="spin" aria-pressed="false">Spin vinyl</button><label>Progress<input id="seek" type="range" value="0" max="100"></label><button id="finish">Done</button></section>`,true);
+ <section id="listen"><h3>Tracklist</h3><ol class="tracks" id="tracks"></ol><p id="current"></p><button id="back" aria-label="Previous song">‹</button><button id="toggle"></button><button id="next" aria-label="Next song">›</button><button id="finish">Done</button></section>`,true);
  function step(value){stage=value;$('designStep').hidden=value!==1;$('songStep').hidden=value!==2;$('listen').hidden=!shared&&value!==2;for(let [index,id] of ['designTab','songsTab'].entries())$(id).setAttribute('aria-current',index+1===value?'step':'false');panel.scrollTop=0}
  $('designTab').onclick=()=>step(1);$('songsTab').onclick=$('continue').onclick=()=>{step(2);$('spotifyQuery').focus()};$('finish').onclick=()=>{if(mix.tracks.length&&!shared){mix.finished=true;persist();updatedMixNav()}panel.close();if(mix.tracks.length)play(0)};step(stage);
- $('spin').onclick=()=>{let on=$('spin').getAttribute('aria-pressed')!=='true';$('spin').setAttribute('aria-pressed',on);$('spin').textContent=on?'Stop preview spin':'Spin vinyl';window.dispatchEvent(new CustomEvent('preview-spin',{detail:on}))};function artwork(){let src=mix.label||mix.cover;$('discArt').style.backgroundImage=src?'url("'+src+'")':'';$('discTitle').textContent=mix.title||'Untitled mixtape';window.dispatchEvent(new CustomEvent('vinyl-label',{detail:src||null}))}artwork();
+ function artwork(){let src=mix.label||mix.cover;$('discArt').style.backgroundImage=src?'url("'+src+'")':'';$('discTitle').textContent=mix.title||'Untitled mixtape';window.dispatchEvent(new CustomEvent('vinyl-label',{detail:src||null}))}artwork();
 
  $('cover').onchange=async e=>{try{mix.label=mix.cover=await smallArtwork(e.target.files[0]);await persist();artwork()}catch(err){alert(err.message)}};
  $('addlink').onclick=async()=>{let p=provider($('provider').value);if(!p){alert('Paste a Spotify track URL.');return}mix.tracks.push({provider:p.url,title:p.title});await persist();player()};if(shared){$('edit').hidden=true;if(mix.note){let note=document.createElement('p');note.textContent=mix.note;$('listen').prepend(note)}}
@@ -235,7 +245,7 @@ async function setup(slots,T,zoom){
  control('Remove','×',async()=>{let active=mix.tracks[idx];if(i===idx){audio.pause();audio.removeAttribute('src');audio.load();$('external').replaceChildren()}mix.tracks.splice(i,1);idx=mix.tracks.indexOf(active);await persist();list();labels();$('spotifyQuery').dispatchEvent(new Event('input'))})}ol.append(li)})
  }
  if(!shared)wireSpotifySearch(mix,persist,list);
- $('songs').onchange=async e=>{for(let f of e.target.files){let id=crypto.randomUUID();await save(id,f);mix.tracks.push({id,title:f.name.replace(/\.[^.]+$/,'')})}await persist();list()};$('toggle').onclick=()=>audio.paused?play(Math.max(idx,0)):audio.pause();$('next').onclick=()=>play(idx+1);$('back').onclick=()=>play(Math.max(0,idx-1));audio.ontimeupdate=()=>{if($('seek')&&audio.duration)$('seek').value=audio.currentTime/audio.duration*100};$('seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*e.target.value/100};list();labels()}
+ $('songs').onchange=async e=>{for(let f of e.target.files){let id=crypto.randomUUID();await save(id,f);mix.tracks.push({id,title:f.name.replace(/\.[^.]+$/,'')})}await persist();list()};$('toggle').onclick=()=>audio.paused?play(Math.max(idx,0)):audio.pause();$('next').onclick=()=>play(idx+1);$('back').onclick=()=>play(Math.max(0,idx-1));list();labels()}
  async function viewPhoto(i){
  const slot=slots[i];if(!slot.hasPhoto&&!shared){photo(i);$('file').click();return}const src=shared?shared.photos[i]:await get('photo'+i);
  open('<h2>Photo '+(i+1)+'</h2><div id="photoViewport"><img id="largePhoto" alt="Framed memory"></div><div class="photoTools"><button id="smaller" aria-label="Zoom out">−</button><output id="magnification"></output><button id="larger" aria-label="Zoom in">+</button><button id="changePhoto"></button></div>');

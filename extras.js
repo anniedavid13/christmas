@@ -3,7 +3,17 @@ function provider(raw){
  if(host==='open.spotify.com'&&path[1]==='track'&&/^[a-zA-Z0-9]{22}$/.test(path[2]))return {url:'https://open.spotify.com/track/'+path[2],embed:'https://open.spotify.com/embed/track/'+path[2],title:'Spotify track'};
  }catch{}return null
 }
-async function smallArtwork(f){if(!f||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>30e6)throw Error('Choose a JPEG, PNG or WebP under 30 MB.');const img=await createImageBitmap(f),cv=document.createElement('canvas');cv.width=cv.height=512;let edge=Math.min(img.width,img.height);cv.getContext('2d').drawImage(img,(img.width-edge)/2,(img.height-edge)/2,edge,edge,0,0,512,512);img.close();return cv.toDataURL('image/jpeg',.88)}
+async function readRoomPhoto(file){
+ if(!file||file.size>30e6)throw Error('Choose a photo under 30 MB.');
+ const heic=/^image\/hei[cf](?:-sequence)?$/i.test(file.type)||/\.hei[cf]$/i.test(file.name);
+ if(!heic&&!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Choose a JPEG, PNG, WebP, HEIC or HEIF photo.');
+ try{return await createImageBitmap(file)}catch(error){if(!heic)throw Error('This photo could not be opened.')}
+ const embedded=document.getElementById('heicDecoder');
+ const moduleURL=embedded?'data:text/javascript;base64,'+embedded.textContent:'./assets/heic/dist/csp/heic-to.js';
+ try{const {heicTo}=await import(moduleURL);return await heicTo({blob:file,type:'bitmap'})}
+ catch{throw Error('This HEIC photo could not be decoded. Try exporting it as JPEG.')}
+}
+async function smallArtwork(f){const img=await readRoomPhoto(f),cv=document.createElement('canvas');cv.width=cv.height=512;let edge=Math.min(img.width,img.height);cv.getContext('2d').drawImage(img,(img.width-edge)/2,(img.height-edge)/2,edge,edge,0,0,512,512);img.close();return cv.toDataURL('image/jpeg',.88)}
 function trackImage(track){
  const tile=document.createElement('span');tile.className='albumTile';tile.textContent='♫';tile.setAttribute('aria-hidden','true');
  const id=provider(track.provider)?.url.split('/').pop();
